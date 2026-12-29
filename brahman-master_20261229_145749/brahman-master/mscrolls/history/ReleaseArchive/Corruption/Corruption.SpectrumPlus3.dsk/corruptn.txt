@@ -1,0 +1,6 @@
+Title:	  Corruption
+Producer: Magnetic Scrolls / Rainbird
+Machine:  Spectrum +3
+Format:   DSK
+Version:  1.11
+Notes:    Takes a while to load.  Be patient.
