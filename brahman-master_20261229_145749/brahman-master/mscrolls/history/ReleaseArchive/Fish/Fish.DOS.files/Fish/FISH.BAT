@@ -1,0 +1,30 @@
+@echo off
+rem
+rem Fish - Copyright (c) 1988 Magnetic Scrolls Ltd.
+rem
+rem If you find any bugs please send us a letter at:
+rem
+rem        Magnetic Scrolls,
+rem        1 Chapel Court,
+rem        LONDON SE1 1HH.
+rem
+if %1_==/4_ goto t40
+if %1_==/g_ goto ega
+if %1_==/G_ goto ega
+echo Starting in 80 column mode
+dofish .\ /t
+goto fin
+:t40
+echo Starting in 40 column mode
+dofish .\ 40 /t
+goto fin
+:ega
+if %2_==/n_ goto no
+if %2_==/N_ goto no
+echo Starting in EGA mode with mouse support, make sure your mouse driver is functional
+dofish .\disk1.pix .\disk2.pix m/g
+goto fin
+:no
+echo Starting in EGA mode without mouse support
+dofish .\disk1.pix .\disk2.pix /g
+:fin

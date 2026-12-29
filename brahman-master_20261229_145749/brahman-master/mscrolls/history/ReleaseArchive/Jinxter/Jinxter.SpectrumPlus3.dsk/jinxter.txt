@@ -1,0 +1,6 @@
+Title:	  Jinxter
+Producer: Magnetic Scrolls / Rainbird
+Machine:  Spectrum +3
+Format:   DSK
+Version:  16-02-88
+Notes:    Takes a while to load.  Be patient.
