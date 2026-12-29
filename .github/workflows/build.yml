@@ -9,6 +9,9 @@ on:
 jobs:  
   build-windows:  
     runs-on: windows-2025  
+    defaults:  
+      run:  
+        working-directory: brahman-master  
     steps:  
       - name: Checkout code  
         uses: actions/checkout@v4  
@@ -26,6 +29,10 @@ jobs:
         with:  
           arch: x64  
   
+      - name: List workspace root  
+        run: dir  
+        shell: cmd  
+  
       - name: Run qmake  
         run: qmake app.pro -spec win32-msvc CONFIG+=release  
         shell: cmd  
@@ -42,4 +49,4 @@ jobs:
         uses: actions/upload-artifact@v4  
         with:  
           name: brahman-windows-release  
-          path: release
+          path: brahman-master/release
