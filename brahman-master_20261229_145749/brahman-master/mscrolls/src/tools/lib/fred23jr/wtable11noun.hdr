@@ -1,0 +1,20 @@
+	IFNE	YCHEATMORE
+
+IFYCHEAT	MACRO	* DC.B 'dsvdafsg',$23+$80
+		DC.B	\2,\3
+		ENDM
+
+	ENDC
+
+
+	IFEQ	YCHEATMORE
+
+IFYCHEAT	MACRO	* ditto
+
+		ENDM
+
+	ENDC
+
+
+	
+

@@ -1,0 +1,492 @@
+@title The Magnetic Scrolls Compilation
+@author Magnetic Scrolls, Strand Games, Stefan Bylund, Richard Hallas
+@version 1.0
+@copyright Copyright (C) 1985-2024 Magnetic Scrolls Ltd and Strand Games
+@date 2024/04/01
+
+@index INDEX
+
+@-------------------------------------------------------------------------------
+@node CONTENTS
+@next INTRO
+
+@{c}@{h1}The Magnetic Scrolls Compilation
+
+@{c}@{h3}CONTENTS
+
+@{" Introduction " LINK INTRO}
+
+@{" User interface " LINK UI}
+@{" Commands " LINK COMMANDS}
+
+@{" The games " LINK GAMES}
+@{" The Pawn " LINK THE_PAWN} (remastered)
+@{" The Guild of Thieves " LINK THE_GUILD} (remastered)
+@{" Jinxter " LINK JINXTER} (remastered)
+@{" Corruption " LINK CORRUPTION} (classic)
+@{" Fish! " LINK FISH} (classic)
+@{" Myth " LINK MYTH} (classic)
+@{" Wonderland " LINK WONDERLAND} (classic)
+
+@{" Credits " LINK CREDITS}
+
+@{" Index " LINK INDEX}
+
+@-------------------------------------------------------------------------------
+@node INDEX
+@toc CONTENTS
+
+@{c}@{h1}The Magnetic Scrolls Compilation
+
+@{c}@{h3}INDEX
+
+@{" Commands " LINK COMMANDS}
+@{" Contents " LINK CONTENTS}
+@{" Corruption " LINK CORRUPTION}
+@{" Credits " LINK CREDITS}
+@{" Fish! " LINK FISH}
+@{" The games " LINK GAMES}
+@{" The Guild of Thieves " LINK THE_GUILD}
+@{" Introduction " LINK INTRO}
+@{" Jinxter " LINK JINXTER}
+@{" List of games " LINK GAMES}
+@{" Myth " LINK MYTH}
+@{" The Pawn " LINK THE_PAWN}
+@{" User interface " LINK UI}
+@{" Wonderland " LINK WONDERLAND}
+
+@-------------------------------------------------------------------------------
+@node INTRO
+@next UI
+@previous CONTENTS
+@toc CONTENTS
+
+@{c}@{h3}INTRODUCTION
+
+The Magnetic Scrolls Compilation is a compilation of all of the Magnetic Scrolls
+text adventure games for the ZX Spectrum Next. The compilation is provided as a
+convenience that allows you to download all the games in a bundle.
+
+Some of the games are remastered versions by Strand Games that contain bug
+fixes, playability improvements and, in some cases, additional location images.
+The other games are the classic versions that are waiting to be remastered but
+are still brilliant in their original form. The @{" games " LINK GAMES} section in this guide
+contains more information about each game and which games are remastered. This
+compilation will be updated when a game has been remastered or when a game has
+been updated with bug fixes or other improvements.
+
+The compilation is available in two versions: one that auto-boots from an SD
+card and another containing just the games. Inlay and label files are also
+available online, and allow you to create your own physical edition of the
+compilation if you wish.
+@{r}@{i}Stefan Bylund@{ui}
+
+@-------------------------------------------------------------------------------
+@node UI
+@next COMMANDS
+@previous INTRO
+@toc CONTENTS
+
+@{c}@{h3}USER INTERFACE
+
+The game screen is divided into three sections. The status bar at the top shows
+the current location to its left and the score and number of turns to its right.
+The middle section shows the graphics for the current location and the bottom
+section is the text area which accepts user input at its prompt. When there are
+too many lines of text to display on the screen at once, the message "<MORE>"
+will appear at the bottom left of the screen. Pressing any key will continue the
+scrolling of the text.
+
+The last entered line of input can be edited by pressing the @{i}EDIT@{ui} key.
+
+The graphics can be scrolled up and down using the @{i}up@{ui} and @{i}down@{ui}
+arrow keys to make more or less room for the text. If a PS/2 mouse is connected
+to the Spectrum Next, it can also be used to scroll the graphics up and down by
+dragging it with the mouse or using the mouse wheel.
+
+The text colour can be changed by cycling downwards or upwards through a palette
+of 32 colours by pressing @{i}TRUE VIDEO@{ui} and @{i}INV VIDEO@{ui}, respectively.
+The default text colour is light grey.
+
+For remastered games, the game mode can be toggled between remastered and
+classic mode by pressing @{i}BREAK@{ui}. By default, the games start in remastered mode.
+In classic mode, the bug fixes and playability improvements provided by the
+remastered version of the game are ignored. Any additional graphics are also
+skipped in classic mode.
+
+Here is a summary of the special keys used in the games:
+
+@{b}Spectrum Key  PS/2 Key    Description@{ub}
+@{i}BREAK         SHIFT+SPACE@{ui} Edit last entered line of input.
+@{i}EDIT          SHIFT+1@{ui}     Edit last entered line of input.
+@{i}UP            SHIFT+7@{ui}     Scroll graphics up.
+@{i}DOWN          SHIFT+6@{ui}     Scroll graphics down.
+@{i}TRUE VIDEO    SHIFT+3@{ui}     Cycle text colour downwards through 32-colour palette.
+@{i}INV VIDEO     SHIFT+4@{ui}     Cycle text colour upwards through 32-colour palette.
+@{i}Mouse         Mouse@{ui}       Scroll graphics up and down (drag or use mouse wheel).
+
+@{b}Note:@{ub} The status bar is currently missing in @{b}Wonderland@{ub}. Hopefully, it will be
+available in the forthcoming remastered version of the game.
+
+@-------------------------------------------------------------------------------
+@node COMMANDS
+@next GAMES
+@previous UI
+@toc CONTENTS
+
+@{c}@{h3}COMMANDS
+
+The Magnetic Scrolls interpreter and parser is quite advanced and supports
+a rich vocabulary. Below is a list of useful commands if you're new to text
+adventures and a list of special commands.
+
+@{h4}Useful commands
+@{b}north@{ub} (@{b}n@{ub})
+@{b}south@{ub} (@{b}s@{ub})
+@{b}west@{ub} (@{b}w@{ub})
+@{b}east@{ub} (@{b}e@{ub})
+@{b}northwest@{ub} (@{b}nw@{ub})
+@{b}northeast@{ub} (@{b}ne@{ub})
+@{b}southwest@{ub} (@{b}sw@{ub})
+@{b}southeast@{ub} (@{b}se@{ub})
+@{b}up@{ub} (@{b}u@{ub})
+@{b}down@{ub} (@{b}d@{ub})
+@{b}exits@{ub}
+@{b}enter @{i}<location>@{ui}@{ub}
+@{b}exit @{i}<location>@{ui}@{ub}
+@{b}go to @{i}<previously-visited-location>@{ui}@{ub}
+@{b}look@{ub} (@{b}l@{ub})
+@{b}wait@{ub} (@{b}z@{ub})
+@{b}inventory@{ub} (@{b}i@{ub})
+@{b}take@{ub} | @{b}get @{i}<object>@{ui}@{ub}
+@{b}drop @{i}<object>@{ui}@{ub}
+@{b}examine @{i}<object>@{ui}@{ub}
+@{b}look in@{ub} | @{b}on@{ub} | @{b}under@{ub} | @{b}at@{ub} | @{b}behind @{i}<object>@{ui}@{ub}
+@{b}find @{i}<previously-examined-object>@{ui}@{ub}
+@{b}open @{i}<object>@{ui}@{ub}
+@{b}close @{i}<object>@{ui}@{ub}
+@{b}ask @{i}<character>@{ui} about @{i}<something>@{ui}@{ub}
+@{b}say to @{i}<character> <"something">@{ui}@{ub}
+@{b}say @{i}<"something">@{ui}@{ub}
+
+@{h4}Special commands
+                @{b}save@{ub}: Save the current game to file.
+                @{b}load@{ub}: Load a previously saved game from file.
+             @{b}restart@{ub}: Restart the game.
+                @{b}quit@{ub}: Quit the game.
+@{b}normal@{ub}/@{b}verbose@{ub}/@{b}brief@{ub}: Select location description mode.
+     @{b}graphics on@{ub}/@{b}off@{ub}: Turn graphics on or off.
+               @{b}score@{ub}: Print the current score.
+               @{b}again@{ub}: Repeat the last command.
+
+@-------------------------------------------------------------------------------
+@node GAMES
+@next THE_PAWN
+@previous COMMANDS
+@toc CONTENTS
+
+@{c}@{h3}THE GAMES
+
+The following pages provide a brief summary about each game in the Magnetic
+Scrolls Compilation. For each entry there is a brief description of the game
+and the history of its release, including information about the year in which
+it was issued.
+
+In all cases, the graphics have been taken from the Commodore Amiga version of
+each game. The Amiga versions used the same graphics as the Atari ST versions,
+with individual images using 16 colours out of a palette of 512 colours. These
+images have been converted to the Spectrum Next's layer 2 graphics format and
+in some cases slightly reduced in height to fit the Spectrum Next's screen
+resolution.
+
+@{" The Pawn " LINK THE_PAWN} (remastered)
+@{" The Guild of Thieves " LINK THE_GUILD} (remastered)
+@{" Jinxter " LINK JINXTER} (remastered)
+@{" Corruption " LINK CORRUPTION} (classic)
+@{" Fish! " LINK FISH} (classic)
+@{" Myth " LINK MYTH} (classic)
+@{" Wonderland " LINK WONDERLAND} (classic)
+
+@-------------------------------------------------------------------------------
+@node THE_PAWN
+@next THE_GUILD
+@previous GAMES
+@toc CONTENTS
+
+@{c}@{h3}THE PAWN
+@{c}@{h4}(Remastered)
+
+@{c}@{b}Publication year: @{i}1985@{ui}@{ub}
+@{c}@{b}Date of remaster: @{i}2019@{ui}@{ub}
+
+@{b}The Pawn@{ub} was first released by Magnetic Scrolls for Sinclair QL in 1985.
+The Atari ST and Commodore Amiga versions released the following year were
+groundbreaking in providing premium graphics in combination with an advanced
+parser. A text-only version of the game was released for Spectrum 128 and later
+Spectrum +3. For the first time you can now enjoy @{b}The Pawn@{ub} and its beautiful
+graphics on your Spectrum Next.
+
+@{h4}SCENARIO
+You wake up in a strange place... Trapped - destiny of good or evil? Set in the
+mythical world of Kerovnia, this amusing and complex tale is subtle enough to
+appeal to the beginner and hardened adventurer alike.
+
+The adventure tells the story of King Erik, Princess Lattecia and Kronos the
+ambitious Court Magician. And you; a man of free will or only a pawn in their
+game... Kerovnia has been plunged into a period of tremendous social upheaval.
+King Erik has begun to lose his hold over the Kerovnian people and can no
+longer rely on their loyalty and devotion through these times of war, famine
+and personal bankruptcy.
+
+Your objectives are manifold: the simplest is to escape from Kerovnia, but you
+will find others as you wander the land and communicate with the characters you
+meet - everything from a legless talking horse to the devil himself!
+
+@-------------------------------------------------------------------------------
+@node THE_GUILD
+@next JINXTER
+@previous THE_PAWN
+@toc CONTENTS
+
+@{c}@{h3}THE GUILD OF THIEVES
+@{c}@{h4}(Remastered)
+
+@{c}@{b}Publication year: @{i}1987@{ui}@{ub}
+@{c}@{b}Date of remaster: @{i}2017@{ui}@{ub}
+
+@{b}The Guild of Thieves@{ub} was released by Magnetic Scrolls in 1987 and was their
+second game. Like the other Magnetic Scrolls games, it provided premium graphics
+(on some systems) in combination with an advanced parser. A text-only version of
+the game was released for Spectrum +3. For the first time you can now enjoy
+@{b}The Guild of Thieves@{ub} and its beautiful graphics on your Spectrum Next.
+
+@{h4}SCENARIO
+Why buy this game when you can steal it? Except you can't. Not yet. An amateur
+like you? Come off it! Now, if you were a fully paid-up member of the notorious
+Guild of Thieves, things would be different.
+
+Mind you, it's not easy. You might find yourself ditched on a remote jetty by
+the Guildmaster. You might find that the Guild expects you to ransack a well
+guarded mansion. To go grave-robbing. Potholing. Or maybe - if they're really
+doubtful of your abilities - everything at once!
+
+No problem, really, in a country full of helpful natives and friendly wildlife.
+Trouble is, you're not in a country like that! You're in Kerovnia. Except that
+the place seems to have gone downhill since then. But you'll find that out for
+yourself soon enough. And just one final hint; don't try any funny stuff. The
+Guildmaster has seen it all before. So has the Gatekeeper... But why should we
+give you any hints?
+
+@-------------------------------------------------------------------------------
+@node JINXTER
+@next CORRUPTION
+@previous THE_GUILD
+@toc CONTENTS
+
+@{c}@{h3}JINXTER
+@{c}@{h4}(Remastered)
+
+@{c}@{b}Publication year: @{i}1987@{ui}@{ub}
+@{c}@{b}Date of remaster: @{i}2018@{ui}@{ub}
+
+@{b}Jinxter@{ub} was released by Magnetic Scrolls in 1987 and was their third game.
+Like the other Magnetic Scrolls games, it provided premium graphics (on some
+systems) in combination with an advanced parser. A text-only version of the game
+was released for Spectrum +3. For the first time you can now enjoy @{b}Jinxter@{ub} and
+its beautiful graphics on your Spectrum Next.
+
+@{h4}SCENARIO
+Every silver lining has a cloud... Just when you think your luck is running out,
+things start getting even worse. You get run over by a bus. Sprayed with cheese
+sandwich by a supernatural being. Smashed against a tunnel by a speeding train.
+Fall from two thousand feet into an artificial waterfall. You get drunk, drowned
+and cursed, incinerated, widdled on, folded, bent, spindled, mutilated and
+generally mucked about with.
+
+And in return? In return you get the leading role in a perplexing, hilarious
+race against time and chance, set in a jinxed land menaced by the impending
+death of good fortune. Who are we talking about? You guessed it. Look on the
+bright side. It could be your luckiest move yet.
+
+It's more than a collection of crossword puzzles; it's a whole universe, where
+things behave as they do in the real world, with some alarming exceptions. Don't
+expect tiresome trolls, obvious orcs, silly spells and wet, wimpish witches in
+@{b}Jinxter@{ub}. Infuriating, enchanting, absurd and hilarious by turns, @{b}Jinxter@{ub} will
+surprise you with every move you make.
+
+@-------------------------------------------------------------------------------
+@node CORRUPTION
+@next FISH
+@previous JINXTER
+@toc CONTENTS
+
+@{c}@{h3}CORRUPTION
+@{c}@{h4}(Classic)
+
+@{c}@{b}Publication year: @{i}1988@{ui}@{ub}
+
+Corruption was released by Magnetic Scrolls in 1988 and was their fourth game.
+Like the other Magnetic Scrolls games, it provided premium graphics (on some
+systems) in combination with an advanced parser. A text-only version of the game
+was released for Spectrum +3. For the first time you can now enjoy @{b}Corruption@{ub}
+and its beautiful graphics on your Spectrum Next.
+
+@{h4}SCENARIO
+Can you cope with @{b}Corruption@{ub}? The City of London. Deals and chicanery, Porsches
+and profit, wild animals in handmade suits. And you. Outwardly, you're on the
+fast track to success. The partnership in the broking firm came through today,
+along with new car, new office, new secretary... But behind the glittering
+facade, what corruption lurks unseen?
+
+In the real world, the good guys rarely win. Are you really a winner? Or are
+you a dead man? Because in the world of big money, there's nothing in between.
+
+@{b}Corruption@{ub} is a fast-paced thriller, a battle of wills like nothing else you've
+ever played. Your only weapons are communication and information. There's nobody
+you can trust. And it isn't easy. But then, neither is life.
+
+@-------------------------------------------------------------------------------
+@node FISH
+@next MYTH
+@previous CORRUPTION
+@toc CONTENTS
+
+@{c}@{h3}FISH!
+@{c}@{h4}(Classic)
+
+@{c}@{b}Publication year: @{i}1988@{ui}@{ub}
+
+@{b}Fish!@{ub} was released by Magnetic Scrolls in 1988 and was their fifth game. Like
+the other Magnetic Scrolls games, it provided premium graphics (on some systems)
+in combination with an advanced parser. A text-only version of the game was
+released for Spectrum +3. For the first time you can now enjoy @{b}Fish!@{ub} and its
+beautiful graphics on your Spectrum Next.
+
+@{h4}SCENARIO
+Just when you thought it was safe to get out of the water... The tide is turning
+in the teeming metropolis of Fishworld. The oceans and seas are boiling off into
+space. The Seven Deadly Fins - an interdimensional group of anarchists - are on
+the loose. The project has been sabotaged... And you're a goldfish. Tough. But
+then life's like that. Sometimes you're dealt a raw deal. Toast falls buttered-
+side down. Phones ring when you're in the bath. And there's always chilli sauce
+on your kebab.
+
+From rain-soaked forests and London recording studios to the farthest reaches
+of time and space, @{b}Fish!@{ub} will bemuse, dazzle and thrill you before confusing,
+razzling and killing you.
+
+@{b}Fish!@{ub} is full of what you're least expecting, lacking in all that's rational,
+and devoid of much that could reasonably be expected... So, dust down your
+tackle, dress up your flies, reel in a winner and play @{b}Fish!@{ub} One nibble and
+you're hooked.
+
+@-------------------------------------------------------------------------------
+@node MYTH
+@next WONDERLAND
+@previous FISH
+@toc CONTENTS
+
+@{c}@{h3}MYTH
+@{c}@{h4}(Classic)
+
+@{c}@{b}Publication year: @{i}1989@{ui}@{ub}
+
+@{b}Myth@{ub} was released by Magnetic Scrolls in 1989 and was their sixth game. @{b}Myth@{ub} is
+a smaller game than the other Magnetic Scrolls games and wasn't released to the
+general public. It was only available as a welcome gift in the British adventure
+club @{b}Official Secrets@{ub}. A text-only version of the game was available for the
+Spectrum +3 but it is very rare and is considered a precious collector's item.
+For the first time you can now enjoy @{b}Myth@{ub} and its sparse but beautiful graphics
+on your Spectrum Next.
+
+@{h4}SCENARIO
+It's not easy being a god... The golden age of Ancient Greece. A time of men and
+gods. A place of myths and legends. Where errant heroes vie with preternatural
+forces while their gods stand aloof and disinterested.
+
+But history is always written by the victor and the tale herein related tells
+a different story. A chapter from the Unwritten Histories, @{b}Myth@{ub} recounts the
+struggle of the Olympian deities as they battle to maintain their religious
+monopoly in the face of the gathering storm of Christianity.
+
+At once poignant, subtle and self-effacing, @{b}Myth@{ub} takes a light-hearted look at
+the roots of popular mythology through the eyes of Poseidon, God of the Sea as
+he travels The Underworld in search of the fabled @{i}Dark Helmet of Hades@{ui}.
+
+@-------------------------------------------------------------------------------
+@node WONDERLAND
+@next CREDITS
+@previous MYTH
+@toc CONTENTS
+
+@{c}@{h3}WONDERLAND
+@{c}@{h4}(Classic)
+
+@{c}@{b}Publication year: @{i}1990@{ui}@{ub}
+
+@{b}Wonderland@{ub} was released by Magnetic Scrolls in 1990 and was their seventh and
+final game. @{b}Wonderland@{ub} was the most ambitious game from Magnetic Scrolls,
+featuring over 100 location images, many of them animated, and a built-in
+windowing system called Magnetic Windows with an on-screen map and help system.
+In contrast to the previous Magnetic Scrolls games, @{b}Wonderland@{ub} was only made
+available on 16-/32-bit systems.
+
+For the first time you can now enjoy @{b}Wonderland@{ub} and its beautiful animated
+graphics on an 8-bit computer. This Spectrum Next conversion does not include
+the Magnetic Windows system but instead features the classic user interface,
+which, in hindsight, is probably more pleasing to use.
+
+@{h4}SCENARIO
+@{b}Wonderland@{ub} draws you into the bizarre logic of Lewis Caroll's spellbinding
+imagination. Here you will meet all the main characters from the book - the Mad
+Hatter, the giant caterpillar, the Queen of Hearts, the Duchess and her cook.
+
+Here, too, you will be confronted by puzzles, puns and conundrums, potions and
+mushrooms, a giant puppy and a miniature tunnel, and challenges enough to keep
+you within @{b}Wonderland@{ub}'s perplexing and magical domains for a long time.
+
+Have you the dreampower to dream your way through @{b}Wonderland@{ub}? Dream the dream,
+live the dream...
+
+@-------------------------------------------------------------------------------
+@node CREDITS
+@previous MYTH
+@toc CONTENTS
+
+@{c}@{h3}CREDITS
+
+@{h4}Magnetic Scrolls interpreter:
+@{b}Glen Summers@{ub}, with contributions from @{b}David Kinder@{ub}, @{b}Alan Staniforth@{ub},
+@{b}Simon Baldwin@{ub}, @{b}Dieter Baron@{ub} and @{b}Andreas Scherrer@{ub}
+
+@{h4}Spectrum Next port:
+@{b}Stefan Bylund@{ub}
+
+@{h4}QLStyle font:
+@{b}Phoebus Dokos@{ub}
+
+@{h4}Vortex Tracker II player:
+@{b}Sergey Bulba@{ub}
+
+@{h4}Music in The Pawn:
+@{b}Oleg Nikitin (Nik-O)@{ub}
+
+@{h4}Music in The Guild of Thieves, Jinxter, Corruption, Fish!, Myth, Wonderland:
+@{b}Sergey Kosov@{ub}
+
+@{h4}SPUI menu software:
+@{b}Stale Pixels@{ub}
+
+@{h4}Physical packaging design:
+@{b}John Blythe@{ub}
+
+@{h4}Spectrum Next Guide:
+@{b}Richard Hallas@{ub}
+
+@{h4}All games:
+@{b}Copyright @( 1985-1990 by Magnetic Scrolls Ltd@{ub}
+
+@{h4}Remastered games:
+@{b}Copyright @( 2017-2019 by Strand Games@{ub}
+
+@-------------------------------------------------------------------------------
