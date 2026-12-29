@@ -1,0 +1,45 @@
+name: Build Brahman Windows  
+  
+on:  
+  workflow_dispatch:  
+  push:  
+    branches:  
+      - main  
+  
+jobs:  
+  build-windows:  
+    runs-on: windows-2025  
+    steps:  
+      - name: Checkout code  
+        uses: actions/checkout@v4  
+  
+      - name: Install Qt  
+        uses: jurplel/install-qt-action@v4  
+        with:  
+          version: 5.15.2  
+          host: windows  
+          target: desktop  
+          arch: win64_msvc2019_64  
+  
+      - name: Setup MSVC environment  
+        uses: ilammy/msvc-dev-cmd@v1  
+        with:  
+          arch: x64  
+  
+      - name: Run qmake  
+        run: qmake app.pro -spec win32-msvc CONFIG+=release  
+        shell: cmd  
+  
+      - name: Build with nmake  
+        run: nmake  
+        shell: cmd  
+  
+      - name: List output directory  
+        run: dir release  
+        shell: cmd  
+  
+      - name: Upload build artifacts  
+        uses: actions/upload-artifact@v4  
+        with:  
+          name: brahman-windows-release  
+          path: release
