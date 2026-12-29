@@ -1,0 +1,1 @@
+Statt Backspace erwarten die Emulatoren Ctrl-Linke Pfeiltaste
