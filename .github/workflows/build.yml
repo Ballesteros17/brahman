@@ -16,37 +16,91 @@ jobs:
       - name: Checkout code  
         uses: actions/checkout@v4  
   
-      - name: Install Qt  
-        uses: jurplel/install-qt-action@v4  
-        with:  
-          version: 5.15.2  
-          host: windows  
-          target: desktop  
-          arch: win64_msvc2019_64  
-  
-      - name: Setup MSVC environment  
-        uses: ilammy/msvc-dev-cmd@v1  
-        with:  
-          arch: x64  
-  
-      - name: List workspace root  
-        run: dir  
-        shell: cmd  
-  
-      - name: Run qmake  
-        run: qmake app.pro -spec win32-msvc CONFIG+=release  
-        shell: cmd  
-  
-      - name: Build with nmake  
-        run: nmake  
-        shell: cmd  
-  
-      - name: List output directory  
-        run: dir release  
-        shell: cmd  
-  
-      - name: Upload build artifacts  
-        uses: actions/upload-artifact@v4  
-        with:  
-          name: brahman-windows-release  
-          path: brahman-master/release
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+    
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 5.15.2
+          host: windows
+          target: desktop
+          arch: win64_msvc2019_64
+          modules: qtmultimedia qtquickcontrols2 qtsvg
+    
+      - name: Create application output directory
+        run: |
+          New-Item -ItemType Directory -Force app/release
+    
+      - name: Configure zlib
+        working-directory: tools/zlib
+        run: |
+          qmake zlib.pro CONFIG+=release CONFIG-=debug_and_release
+    
+      - name: Build zlib
+        working-directory: tools/zlib
+        run: |
+          nmake /nologo
+    
+      - name: Configure libpng
+        working-directory: tools/apng/libpng_apng/libpng
+        run: |
+          qmake libpng.pro CONFIG+=release CONFIG-=debug_and_release
+    
+      - name: Build libpng
+        working-directory: tools/apng/libpng_apng/libpng
+        run: |
+          nmake /nologo
+    
+      - name: Configure IFI
+        working-directory: ifi
+        run: |
+          qmake ifi.pro CONFIG+=release CONFIG-=debug_and_release
+    
+      - name: Build IFI
+        working-directory: ifi
+        run: |
+          nmake /nologo
+    
+      - name: Configure API
+        working-directory: api
+        run: |
+          qmake api.pro CONFIG+=release CONFIG-=debug_and_release
+    
+      - name: Build API
+        working-directory: api
+        run: |
+          nmake /nologo
+    
+      - name: Configure Spine
+        working-directory: spine/spine-c
+        run: |
+          qmake spine-c.pro CONFIG+=release CONFIG-=debug_and_release
+    
+      - name: Build Spine
+        working-directory: spine/spine-c
+        run: |
+          nmake /nologo
+    
+      - name: Configure Brahman application
+        working-directory: app
+        run: |
+          qmake klif.pro CONFIG+=release CONFIG-=debug_and_release
+    
+      - name: Build Brahman application
+        working-directory: app
+        run: |
+          nmake /nologo
+    
+      - name: Deploy Qt runtime
+        run: |
+          windeployqt --release --qmldir app app/release/klif.exe
+    
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Brahman-Windows-x64
+          path: app/release
+          if-no-files-found: error
