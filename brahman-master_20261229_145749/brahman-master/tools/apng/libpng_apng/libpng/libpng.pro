@@ -39,10 +39,10 @@ PROJ = $$PWD/../../../..
 include($$PROJ/app.pri)       
 
 ### ////////////////// BASE ///////////////////////////////////////////
-
+ZLIBDIR = $$PROJ/tools/zlib
 unix:!android {
 # needed for linux
-ZLIBDIR = $$PROJ/tools/zlib
+
 LIBS += -L$$ZLIBDIR/$$LIBDIR -lz
 }
 
