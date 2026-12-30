@@ -10,11 +10,8 @@ permissions:
 
 jobs:
   build-windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
     timeout-minutes: 90
-    defaults:
-      run:
-        shell: pwsh
 
     steps:
       - name: Checkout repository
@@ -33,80 +30,88 @@ jobs:
           target: desktop
           arch: win64_msvc2019_64
 
-      - name: Verify repository paths
+      - name: Verify source tree
+        shell: pwsh
         run: |
-          Set-Location $env:GITHUB_WORKSPACE
-          if (!(Test-Path "tools/zlib/zlib.pro")) { throw "tools/zlib/zlib.pro was not found in the checked-out repository" }
-          if (!(Test-Path "tools/apng/libpng_apng/libpng/libpng.pro")) { throw "libpng.pro was not found in the checked-out repository" }
-          if (!(Test-Path "ifi/ifi.pro")) { throw "ifi/ifi.pro was not found in the checked-out repository" }
-          if (!(Test-Path "api/api.pro")) { throw "api/api.pro was not found in the checked-out repository" }
-          if (!(Test-Path "spine/spine-c/spine-c.pro")) { throw "spine-c.pro was not found in the checked-out repository" }
-          if (!(Test-Path "app/klif.pro")) { throw "app/klif.pro was not found in the checked-out repository" }
-          New-Item -ItemType Directory -Force "app/release"
+          if (!(Test-Path -LiteralPath "brahman-master_20261229_145749/brahman-master/tools/zlib/zlib.pro")) { throw "找不到 zlib.pro，請確認 ZIP 解壓後的目錄層級" }
+          if (!(Test-Path -LiteralPath "brahman-master_20261229_145749/brahman-master/app/klif.pro")) { throw "找不到 app/klif.pro，請確認 ZIP 解壓後的目錄層級" }
+
+      - name: Create release output directory
+        working-directory: brahman-master_20261229_145749/brahman-master
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force app/release
+
+      - name: Configure zlib
+        working-directory: brahman-master_20261229_145749/brahman-master/tools/zlib
+        run: |
+          qmake zlib.pro
 
       - name: Build zlib
+        working-directory: brahman-master_20261229_145749/brahman-master/tools/zlib
         run: |
-          Push-Location "$env:GITHUB_WORKSPACE/tools/zlib"
-          qmake zlib.pro CONFIG+=release CONFIG-=debug_and_release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          nmake /nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
+          nmake release
+
+      - name: Configure libpng
+        working-directory: brahman-master_20261229_145749/brahman-master/tools/apng/libpng_apng/libpng
+        run: |
+          qmake libpng.pro
 
       - name: Build libpng
+        working-directory: brahman-master_20261229_145749/brahman-master/tools/apng/libpng_apng/libpng
         run: |
-          Push-Location "$env:GITHUB_WORKSPACE/tools/apng/libpng_apng/libpng"
-          qmake libpng.pro CONFIG+=release CONFIG-=debug_and_release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          nmake /nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
+          nmake release
+
+      - name: Configure IFI
+        working-directory: brahman-master_20261229_145749/brahman-master/ifi
+        run: |
+          qmake ifi.pro
 
       - name: Build IFI
+        working-directory: brahman-master_20261229_145749/brahman-master/ifi
         run: |
-          Push-Location "$env:GITHUB_WORKSPACE/ifi"
-          qmake ifi.pro CONFIG+=release CONFIG-=debug_and_release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          nmake /nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
+          nmake release
+
+      - name: Configure API
+        working-directory: brahman-master_20261229_145749/brahman-master/api
+        run: |
+          qmake api.pro
 
       - name: Build API
+        working-directory: brahman-master_20261229_145749/brahman-master/api
         run: |
-          Push-Location "$env:GITHUB_WORKSPACE/api"
-          qmake api.pro CONFIG+=release CONFIG-=debug_and_release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          nmake /nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
+          nmake release
+
+      - name: Configure Spine
+        working-directory: brahman-master_20261229_145749/brahman-master/spine/spine-c
+        run: |
+          qmake spine-c.pro
 
       - name: Build Spine
+        working-directory: brahman-master_20261229_145749/brahman-master/spine/spine-c
         run: |
-          Push-Location "$env:GITHUB_WORKSPACE/spine/spine-c"
-          qmake spine-c.pro CONFIG+=release CONFIG-=debug_and_release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          nmake /nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
+          nmake release
 
-      - name: Build Brahman
+      - name: Configure Brahman application
+        working-directory: brahman-master_20261229_145749/brahman-master/app
         run: |
-          Push-Location "$env:GITHUB_WORKSPACE/app"
-          qmake klif.pro CONFIG+=release CONFIG-=debug_and_release
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          nmake /nologo
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Pop-Location
+          qmake klif.pro
+
+      - name: Build Brahman application
+        working-directory: brahman-master_20261229_145749/brahman-master/app
+        run: |
+          nmake release
 
       - name: Deploy Qt runtime
+        working-directory: brahman-master_20261229_145749/brahman-master
+        shell: pwsh
         run: |
-          if (!(Test-Path "app/release/klif.exe")) { throw "app/release/klif.exe was not produced" }
+          if (!(Test-Path -LiteralPath "app/release/klif.exe")) { throw "找不到 app/release/klif.exe，請查看前面的建置步驟日誌" }
           windeployqt --release --qmldir app app/release/klif.exe
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: Brahman-Windows-x64
-          path: app/release
+          path: brahman-master_20261229_145749/brahman-master/app/release
           if-no-files-found: error
