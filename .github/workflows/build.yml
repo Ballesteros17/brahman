@@ -1,26 +1,23 @@
-name: Build Brahman Windows  
-  
-on:  
-  workflow_dispatch:  
-  push:  
-    branches:  
-      - main  
-  
-jobs:  
-  build-windows:  
-    runs-on: windows-2025  
-    defaults:  
-      run:  
-        working-directory: brahman-master  
-    steps:  
-      - name: Checkout code  
-        uses: actions/checkout@v4  
-  
+name: Build Brahman for Windows 10
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-2025-vs2026
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
-    
+
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
@@ -28,76 +25,75 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2019_64
-          modules: qtmultimedia qtquickcontrols2 qtsvg
-    
-      - name: Create application output directory
+
+      - name: Create release output directory
         run: |
           New-Item -ItemType Directory -Force app/release
-    
+
       - name: Configure zlib
         working-directory: tools/zlib
         run: |
-          qmake zlib.pro CONFIG+=release CONFIG-=debug_and_release
-    
+          qmake zlib.pro
+
       - name: Build zlib
         working-directory: tools/zlib
         run: |
-          nmake /nologo
-    
+          nmake release
+
       - name: Configure libpng
         working-directory: tools/apng/libpng_apng/libpng
         run: |
-          qmake libpng.pro CONFIG+=release CONFIG-=debug_and_release
-    
+          qmake libpng.pro
+
       - name: Build libpng
         working-directory: tools/apng/libpng_apng/libpng
         run: |
-          nmake /nologo
-    
+          nmake release
+
       - name: Configure IFI
         working-directory: ifi
         run: |
-          qmake ifi.pro CONFIG+=release CONFIG-=debug_and_release
-    
+          qmake ifi.pro
+
       - name: Build IFI
         working-directory: ifi
         run: |
-          nmake /nologo
-    
+          nmake release
+
       - name: Configure API
         working-directory: api
         run: |
-          qmake api.pro CONFIG+=release CONFIG-=debug_and_release
-    
+          qmake api.pro
+
       - name: Build API
         working-directory: api
         run: |
-          nmake /nologo
-    
+          nmake release
+
       - name: Configure Spine
         working-directory: spine/spine-c
         run: |
-          qmake spine-c.pro CONFIG+=release CONFIG-=debug_and_release
-    
+          qmake spine-c.pro
+
       - name: Build Spine
         working-directory: spine/spine-c
         run: |
-          nmake /nologo
-    
-      - name: Configure Brahman application
+          nmake release
+
+      - name: Configure Brahman
         working-directory: app
         run: |
-          qmake klif.pro CONFIG+=release CONFIG-=debug_and_release
-    
-      - name: Build Brahman application
+          qmake klif.pro
+
+      - name: Build Brahman
         working-directory: app
         run: |
-          nmake /nologo
-    
+          nmake release
+
       - name: Deploy Qt runtime
         run: |
           windeployqt --release --qmldir app app/release/klif.exe
-    
+
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
