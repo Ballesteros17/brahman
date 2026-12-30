@@ -7,18 +7,18 @@ on:
 
 jobs:
   build-windows:
-    runs-on: windows-2025-vs2026
+    runs-on: windows-2025
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up MSVC
+      - name: Set up MSVC x64
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      - name: Install Qt
+      - name: Install Qt 5.15.2
         uses: jurplel/install-qt-action@v4
         with:
           version: 5.15.2
@@ -26,69 +26,65 @@ jobs:
           target: desktop
           arch: win64_msvc2019_64
 
-      - name: Create release output directory
+      - name: Verify required project files
         run: |
+          if (-not (Test-Path "tools/zlib/zlib.pro")) { throw "Missing tools/zlib/zlib.pro in the checked-out branch" }
+          if (-not (Test-Path "tools/apng/libpng_apng/libpng/libpng.pro")) { throw "Missing libpng.pro in the checked-out branch" }
+          if (-not (Test-Path "ifi/ifi.pro")) { throw "Missing ifi/ifi.pro in the checked-out branch" }
+          if (-not (Test-Path "api/api.pro")) { throw "Missing api/api.pro in the checked-out branch" }
+          if (-not (Test-Path "spine/spine-c/spine-c.pro")) { throw "Missing spine-c.pro in the checked-out branch" }
+          if (-not (Test-Path "app/klif.pro")) { throw "Missing app/klif.pro in the checked-out branch" }
           New-Item -ItemType Directory -Force app/release
 
-      - name: Configure zlib
-        working-directory: tools/zlib
-        run: |
-          qmake zlib.pro
-
       - name: Build zlib
-        working-directory: tools/zlib
         run: |
+          Set-Location tools/zlib
+          qmake zlib.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Configure libpng
-        working-directory: tools/apng/libpng_apng/libpng
-        run: |
-          qmake libpng.pro
 
       - name: Build libpng
-        working-directory: tools/apng/libpng_apng/libpng
         run: |
+          Set-Location tools/apng/libpng_apng/libpng
+          qmake libpng.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Configure IFI
-        working-directory: ifi
-        run: |
-          qmake ifi.pro
 
       - name: Build IFI
-        working-directory: ifi
         run: |
+          Set-Location ifi
+          qmake ifi.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Configure API
-        working-directory: api
-        run: |
-          qmake api.pro
 
       - name: Build API
-        working-directory: api
         run: |
+          Set-Location api
+          qmake api.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Configure Spine
-        working-directory: spine/spine-c
-        run: |
-          qmake spine-c.pro
 
       - name: Build Spine
-        working-directory: spine/spine-c
         run: |
+          Set-Location spine/spine-c
+          qmake spine-c.pro
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
 
-      - name: Configure Brahman
-        working-directory: app
+      - name: Adjust libpng linker flag for MSVC
         run: |
+          (Get-Content app/app.pro -Raw).Replace("-l:libpng.a", "-lpng") | Set-Content app/app.pro
+
+      - name: Build Brahman application
+        run: |
+          Set-Location app
           qmake klif.pro
-
-      - name: Build Brahman
-        working-directory: app
-        run: |
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
+
+      - name: Copy IFI runtime DLL
+        run: |
+          Copy-Item ifi/release/ifigame.dll app/release/ifigame.dll -Force
 
       - name: Deploy Qt runtime
         run: |
