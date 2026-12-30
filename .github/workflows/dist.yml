@@ -1,0 +1,121 @@
+name: build-windows
+
+on:
+  workflow_dispatch:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Qt 5.12.10 MinGW 7.3 64 bit
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.12.10'
+          host: windows
+          target: desktop
+          arch: win64_mingw73
+          tools: 'tools_mingw,qt.tools.win64_mingw730'
+          cache: 'false'
+
+      - name: Verify toolchain
+        run: |
+          qmake -v
+          g++ --version
+          mingw32-make --version
+
+      - name: Prepare app release directory
+        run: |
+          New-Item -ItemType Directory -Force app/release
+
+      - name: Build zlib
+        working-directory: tools/zlib
+        run: |
+          qmake zlib.pro
+          mingw32-make release
+
+      - name: Build libpng
+        working-directory: tools/apng/libpng_apng/libpng
+        run: |
+          qmake libpng.pro
+          mingw32-make release
+
+      - name: Build ifi stub
+        working-directory: ifi
+        run: |
+          qmake ifi.pro
+          mingw32-make release
+
+      - name: Build brahmanapi
+        working-directory: api
+        run: |
+          qmake api.pro
+          mingw32-make release
+
+      - name: Build spine-c
+        working-directory: spine/spine-c
+        run: |
+          qmake spine-c.pro
+          mingw32-make release
+
+      - name: Build klif
+        working-directory: app
+        run: |
+          qmake klif.pro
+          mingw32-make release
+
+      - name: Build xc
+        working-directory: xvan/xc
+        run: |
+          qmake xc.pro
+          mingw32-make release
+
+      - name: Build xvan ifigame
+        working-directory: xvan
+        run: |
+          qmake xvan.pro
+          mingw32-make release
+
+      - name: Build escape.dat
+        working-directory: xvan/escape/src
+        run: |
+          ../../xc/release/xc.exe -i escape.xvn -o escape.dat
+          Copy-Item escape.dat ../escape.dat
+
+      - name: Package dist
+        run: |
+          New-Item -ItemType Directory -Force dist
+          New-Item -ItemType Directory -Force dist/assets
+          Copy-Item app/release/klif.exe dist/escape.exe
+          Copy-Item app/release/brahmanapi.dll dist/brahmanapi.dll
+          Copy-Item xvan/release/ifigame.dll dist/ifigame.dll
+          Copy-Item xvan/escape/escape.dat dist/assets/escape.dat
+          Copy-Item -Recurse xvan/escape/images dist/assets/images
+          Copy-Item -Recurse xvan/escape/icons dist/assets/icons
+
+      - name: Deploy Qt runtime
+        run: |
+          windeployqt --release --compiler-runtime --no-translations --qmldir app dist/escape.exe
+
+      - name: Verify dist
+        run: |
+          Get-Item dist/escape.exe
+          Get-Item dist/brahmanapi.dll
+          Get-Item dist/ifigame.dll
+          Get-Item dist/assets/escape.dat
+          Get-Item dist/Qt5Core.dll
+          Get-Item dist/platforms/qwindows.dll
+          Get-ChildItem dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: brahman-escape-win10-x64
+          path: dist
+          if-no-files-found: error
