@@ -11,6 +11,10 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
 
     steps:
       - name: Checkout repository
@@ -29,56 +33,76 @@ jobs:
           target: desktop
           arch: win64_msvc2019_64
 
-      - name: Check project files
-        shell: pwsh
+      - name: Verify repository paths
         run: |
           Set-Location $env:GITHUB_WORKSPACE
-          if (!(Test-Path -LiteralPath "tools/zlib/zlib.pro")) { throw "Missing tools/zlib/zlib.pro in the checked-out repository" }
-          if (!(Test-Path -LiteralPath "tools/apng/libpng_apng/libpng/libpng.pro")) { throw "Missing libpng.pro in the checked-out repository" }
-          if (!(Test-Path -LiteralPath "ifi/ifi.pro")) { throw "Missing ifi/ifi.pro in the checked-out repository" }
-          if (!(Test-Path -LiteralPath "api/api.pro")) { throw "Missing api/api.pro in the checked-out repository" }
-          if (!(Test-Path -LiteralPath "spine/spine-c/spine-c.pro")) { throw "Missing spine-c.pro in the checked-out repository" }
-          if (!(Test-Path -LiteralPath "app/klif.pro")) { throw "Missing app/klif.pro in the checked-out repository" }
+          if (!(Test-Path "tools/zlib/zlib.pro")) { throw "tools/zlib/zlib.pro was not found in the checked-out repository" }
+          if (!(Test-Path "tools/apng/libpng_apng/libpng/libpng.pro")) { throw "libpng.pro was not found in the checked-out repository" }
+          if (!(Test-Path "ifi/ifi.pro")) { throw "ifi/ifi.pro was not found in the checked-out repository" }
+          if (!(Test-Path "api/api.pro")) { throw "api/api.pro was not found in the checked-out repository" }
+          if (!(Test-Path "spine/spine-c/spine-c.pro")) { throw "spine-c.pro was not found in the checked-out repository" }
+          if (!(Test-Path "app/klif.pro")) { throw "app/klif.pro was not found in the checked-out repository" }
+          New-Item -ItemType Directory -Force "app/release"
 
-      - name: Create release output directory
-        shell: pwsh
+      - name: Build zlib
         run: |
-          Set-Location $env:GITHUB_WORKSPACE
-          New-Item -ItemType Directory -Force app/release
+          Push-Location "$env:GITHUB_WORKSPACE/tools/zlib"
+          qmake zlib.pro CONFIG+=release CONFIG-=debug_and_release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          nmake /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
 
-      - name: Build dependencies and Brahman
-        shell: pwsh
+      - name: Build libpng
         run: |
-          Set-Location $env:GITHUB_WORKSPACE
-          Set-Location tools/zlib
-          qmake zlib.pro
-          nmake release
-          Set-Location ../apng/libpng_apng/libpng
-          qmake libpng.pro
-          nmake release
-          Set-Location $env:GITHUB_WORKSPACE
-          Set-Location ifi
-          qmake ifi.pro
-          nmake release
-          Set-Location $env:GITHUB_WORKSPACE
-          Set-Location api
-          qmake api.pro
-          nmake release
-          Set-Location $env:GITHUB_WORKSPACE
-          Set-Location spine/spine-c
-          qmake spine-c.pro
-          nmake release
-          Set-Location $env:GITHUB_WORKSPACE
-          Set-Location app
-          qmake klif.pro
-          nmake release
+          Push-Location "$env:GITHUB_WORKSPACE/tools/apng/libpng_apng/libpng"
+          qmake libpng.pro CONFIG+=release CONFIG-=debug_and_release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          nmake /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Build IFI
+        run: |
+          Push-Location "$env:GITHUB_WORKSPACE/ifi"
+          qmake ifi.pro CONFIG+=release CONFIG-=debug_and_release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          nmake /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Build API
+        run: |
+          Push-Location "$env:GITHUB_WORKSPACE/api"
+          qmake api.pro CONFIG+=release CONFIG-=debug_and_release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          nmake /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Build Spine
+        run: |
+          Push-Location "$env:GITHUB_WORKSPACE/spine/spine-c"
+          qmake spine-c.pro CONFIG+=release CONFIG-=debug_and_release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          nmake /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+
+      - name: Build Brahman
+        run: |
+          Push-Location "$env:GITHUB_WORKSPACE/app"
+          qmake klif.pro CONFIG+=release CONFIG-=debug_and_release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          nmake /nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
 
       - name: Deploy Qt runtime
-        shell: pwsh
         run: |
-          Set-Location $env:GITHUB_WORKSPACE
-          if (!(Test-Path -LiteralPath "app/release/klif.exe")) { throw "Build did not produce app/release/klif.exe" }
+          if (!(Test-Path "app/release/klif.exe")) { throw "app/release/klif.exe was not produced" }
           windeployqt --release --qmldir app app/release/klif.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Upload Windows build
         uses: actions/upload-artifact@v4
