@@ -5,20 +5,23 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build-windows:
-    runs-on: windows-latest
+    runs-on: windows-2025
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up MSVC x64
+      - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: x64
 
-      - name: Install Qt 5.15.2
+      - name: Install Qt
         uses: jurplel/install-qt-action@v4
         with:
           version: 5.15.2
@@ -26,68 +29,55 @@ jobs:
           target: desktop
           arch: win64_msvc2019_64
 
-      - name: Verify required project files
+      - name: Check project files
+        shell: pwsh
         run: |
-          if (-not (Test-Path "tools/zlib/zlib.pro")) { throw "Missing tools/zlib/zlib.pro in the checked-out branch" }
-          if (-not (Test-Path "tools/apng/libpng_apng/libpng/libpng.pro")) { throw "Missing libpng.pro in the checked-out branch" }
-          if (-not (Test-Path "ifi/ifi.pro")) { throw "Missing ifi/ifi.pro in the checked-out branch" }
-          if (-not (Test-Path "api/api.pro")) { throw "Missing api/api.pro in the checked-out branch" }
-          if (-not (Test-Path "spine/spine-c/spine-c.pro")) { throw "Missing spine-c.pro in the checked-out branch" }
-          if (-not (Test-Path "app/klif.pro")) { throw "Missing app/klif.pro in the checked-out branch" }
+          Set-Location $env:GITHUB_WORKSPACE
+          if (!(Test-Path -LiteralPath "tools/zlib/zlib.pro")) { throw "Missing tools/zlib/zlib.pro in the checked-out repository" }
+          if (!(Test-Path -LiteralPath "tools/apng/libpng_apng/libpng/libpng.pro")) { throw "Missing libpng.pro in the checked-out repository" }
+          if (!(Test-Path -LiteralPath "ifi/ifi.pro")) { throw "Missing ifi/ifi.pro in the checked-out repository" }
+          if (!(Test-Path -LiteralPath "api/api.pro")) { throw "Missing api/api.pro in the checked-out repository" }
+          if (!(Test-Path -LiteralPath "spine/spine-c/spine-c.pro")) { throw "Missing spine-c.pro in the checked-out repository" }
+          if (!(Test-Path -LiteralPath "app/klif.pro")) { throw "Missing app/klif.pro in the checked-out repository" }
+
+      - name: Create release output directory
+        shell: pwsh
+        run: |
+          Set-Location $env:GITHUB_WORKSPACE
           New-Item -ItemType Directory -Force app/release
 
-      - name: Build zlib
+      - name: Build dependencies and Brahman
+        shell: pwsh
         run: |
+          Set-Location $env:GITHUB_WORKSPACE
           Set-Location tools/zlib
           qmake zlib.pro
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Build libpng
-        run: |
-          Set-Location tools/apng/libpng_apng/libpng
+          Set-Location ../apng/libpng_apng/libpng
           qmake libpng.pro
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Build IFI
-        run: |
+          Set-Location $env:GITHUB_WORKSPACE
           Set-Location ifi
           qmake ifi.pro
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Build API
-        run: |
+          Set-Location $env:GITHUB_WORKSPACE
           Set-Location api
           qmake api.pro
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Build Spine
-        run: |
+          Set-Location $env:GITHUB_WORKSPACE
           Set-Location spine/spine-c
           qmake spine-c.pro
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
-
-      - name: Adjust libpng linker flag for MSVC
-        run: |
-          (Get-Content app/app.pro -Raw).Replace("-l:libpng.a", "-lpng") | Set-Content app/app.pro
-
-      - name: Build Brahman application
-        run: |
+          Set-Location $env:GITHUB_WORKSPACE
           Set-Location app
           qmake klif.pro
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           nmake release
 
-      - name: Copy IFI runtime DLL
-        run: |
-          Copy-Item ifi/release/ifigame.dll app/release/ifigame.dll -Force
-
       - name: Deploy Qt runtime
+        shell: pwsh
         run: |
+          Set-Location $env:GITHUB_WORKSPACE
+          if (!(Test-Path -LiteralPath "app/release/klif.exe")) { throw "Build did not produce app/release/klif.exe" }
           windeployqt --release --qmldir app app/release/klif.exe
 
       - name: Upload Windows build
