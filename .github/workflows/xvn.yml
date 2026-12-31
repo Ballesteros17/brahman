@@ -1,0 +1,182 @@
+name: Build Brahman for Windows 10  
+  
+on:  
+  push:  
+  pull_request:  
+  workflow_dispatch:  
+  
+permissions:  
+  contents: read  
+  
+jobs:  
+  build-windows:  
+    runs-on: windows-2025  
+    timeout-minutes: 90  
+  
+    steps:  
+      - name: Checkout repository  
+        uses: actions/checkout@v4  
+  
+      - name: Set up MSVC  
+        uses: ilammy/msvc-dev-cmd@v1  
+        with:  
+          arch: x64  
+  
+      - name: Install Qt  
+        uses: jurplel/install-qt-action@v4  
+        with:  
+          version: 5.15.2  
+          host: windows  
+          target: desktop  
+          arch: win64_msvc2019_64  
+  
+      - name: Build all projects and capture diagnostics  
+        id: compatibility_build  
+        shell: pwsh  
+        run: |  
+          $ErrorActionPreference = 'Continue'  
+          $sourceRoot = Join-Path $env:GITHUB_WORKSPACE 'brahman-master_20261229_145749/brahman-master'  
+          $logRoot = Join-Path $env:RUNNER_TEMP 'brahman-msbuild-logs'  
+          New-Item -ItemType Directory -Force -Path $logRoot | Out-Null  
+          if (!(Test-Path -LiteralPath $sourceRoot)) { throw "找不到原始碼根目錄：$sourceRoot" }  
+          if (!(Get-Command qmake -ErrorAction SilentlyContinue)) { throw '找不到 qmake，請檢查 Qt 安裝步驟' }  
+          if (!(Get-Command msbuild -ErrorAction SilentlyContinue)) { throw '找不到 msbuild，請檢查 MSVC 設定步驟' }  
+          $projects = @(  
+            [pscustomobject]@{ Name = 'zlib'; Directory = 'tools/zlib'; Project = 'zlib.pro' }  
+            [pscustomobject]@{ Name = 'libpng'; Directory = 'tools/apng/libpng_apng/libpng'; Project = 'libpng.pro' }  
+            [pscustomobject]@{ Name = 'xc'; Directory = 'xvan/xc'; Project = 'xc.pro' }  
+            [pscustomobject]@{ Name = 'xvan'; Directory = 'xvan'; Project = 'xvan.pro' }  
+            [pscustomobject]@{ Name = 'api'; Directory = 'api'; Project = 'api.pro' }  
+            [pscustomobject]@{ Name = 'spine'; Directory = 'spine/spine-c'; Project = 'spine-c.pro' }  
+            [pscustomobject]@{ Name = 'app'; Directory = 'app'; Project = 'klif.pro' }  
+          )  
+          $results = @()  
+          foreach ($project in $projects) {  
+            $projectDirectory = Join-Path $sourceRoot $project.Directory  
+            $projectFile = Join-Path $projectDirectory $project.Project  
+            Write-Host "===== $($project.Name): checking project ====="  
+            if (!(Test-Path -LiteralPath $projectFile)) {  
+              Write-Host "::error::找不到專案檔：$projectFile"  
+              $results += [pscustomobject]@{ Name = $project.Name; Status = 'PROJECT_FILE_MISSING'; QmakeExit = '-'; MsbuildExit = '-' }  
+              continue  
+            }  
+            if ($project.Name -eq 'api' -or $project.Name -eq 'app') {  
+              $ifiReleaseDir = Join-Path $sourceRoot 'ifi/release'  
+              New-Item -ItemType Directory -Force -Path $ifiReleaseDir | Out-Null  
+              $xvanReleaseDir = Join-Path $sourceRoot 'xvan/release'  
+              if (!(Test-Path -LiteralPath (Join-Path $xvanReleaseDir 'ifigame.dll'))) {  
+                Write-Host '::error::找不到 xvan 編譯出的 ifigame.dll，請確認 xvan 專案已成功建置'  
+                $results += [pscustomobject]@{ Name = $project.Name; Status = 'IFIGAME_MISSING'; QmakeExit = '-'; MsbuildExit = '-' }  
+                continue  
+              }  
+              Copy-Item -Path (Join-Path $xvanReleaseDir 'ifigame.dll') -Destination $ifiReleaseDir -Force  
+              Copy-Item -Path (Join-Path $xvanReleaseDir 'ifigame.lib') -Destination $ifiReleaseDir -Force  
+              $xvanExp = Join-Path $xvanReleaseDir 'ifigame.exp'  
+              if (Test-Path -LiteralPath $xvanExp) { Copy-Item -Path $xvanExp -Destination $ifiReleaseDir -Force }  
+              Write-Host "===== 已將 xvan 的 ifigame.dll/lib 複製到 ifi/release ====="  
+            }  
+            $qmakeLog = Join-Path $logRoot "$($project.Name)-qmake.log"  
+            $msbuildLog = Join-Path $logRoot "$($project.Name)-msbuild.log"  
+            Push-Location -LiteralPath $projectDirectory  
+            try {  
+              Write-Host "===== $($project.Name): qmake ====="  
+              & qmake -tp vc $project.Project 'CONFIG+=release' 'CONFIG-=debug_and_release' 2>&1 | Tee-Object -FilePath $qmakeLog  
+              $qmakeExitCode = $LASTEXITCODE  
+              if ($qmakeExitCode -ne 0) {  
+                Write-Host "::error::qmake 失敗：$($project.Name)，exit code $qmakeExitCode"  
+                $results += [pscustomobject]@{ Name = $project.Name; Status = 'QMAKE_FAILED'; QmakeExit = $qmakeExitCode; MsbuildExit = '-' }  
+                continue  
+              }  
+              $vcxprojFiles = @(Get-ChildItem -LiteralPath $projectDirectory -Filter '*.vcxproj' -File -ErrorAction SilentlyContinue)  
+              if ($vcxprojFiles.Count -ne 1) {  
+                Write-Host "::error::$($project.Name) 預期產生一個 vcxproj，實際找到 $($vcxprojFiles.Count) 個"  
+                $results += [pscustomobject]@{ Name = $project.Name; Status = 'VCXPROJ_COUNT_INVALID'; QmakeExit = $qmakeExitCode; MsbuildExit = '-' }  
+                continue  
+              }  
+              $vcxprojPath = $vcxprojFiles[0].FullName  
+              Write-Host "===== $($project.Name): MSBuild ====="  
+              & msbuild $vcxprojPath /nologo /m:1 /verbosity:normal '/clp:Summary;ShowCommandLine;DisableConsoleColor' /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v145 /p:MultiProcessorCompilation=false 2>&1 | Tee-Object -FilePath $msbuildLog  
+              $msbuildExitCode = $LASTEXITCODE  
+              if ($msbuildExitCode -eq 0) {  
+                $results += [pscustomobject]@{ Name = $project.Name; Status = 'PASS'; QmakeExit = $qmakeExitCode; MsbuildExit = $msbuildExitCode }  
+              } else {  
+                Write-Host "::error::$($project.Name) 的 MSBuild 失敗，exit code $msbuildExitCode"  
+                $results += [pscustomobject]@{ Name = $project.Name; Status = 'MSBUILD_FAILED'; QmakeExit = $qmakeExitCode; MsbuildExit = $msbuildExitCode }  
+              }  
+            } finally {  
+              Pop-Location  
+            }  
+          }  
+          Write-Host '===== Build results ====='  
+          $results | Format-Table -AutoSize | Out-String | Write-Host  
+          '## Windows MSVC compatibility build' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append  
+          '| Project | Result | qmake exit | MSBuild exit |' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append  
+          '|---|---|---:|---:|' | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append  
+          foreach ($result in $results) { "| $($result.Name) | $($result.Status) | $($result.QmakeExit) | $($result.MsbuildExit) |" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append }  
+          $failedResults = @($results | Where-Object { $_.Status -ne 'PASS' })  
+          $passedValue = if ($failedResults.Count -eq 0) { 'true' } else { 'false' }  
+          "passed=$passedValue" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append  
+          if ($failedResults.Count -gt 0) { Write-Host "::error::至少一個專案建置失敗；請查看各模組完整 MSBuild 日誌"; exit 1 }  
+  
+      - name: Upload full build logs  
+        if: always()  
+        uses: actions/upload-artifact@v4  
+        with:  
+          name: Brahman-MSVC-build-logs  
+          path: ${{ runner.temp }}/brahman-msbuild-logs  
+          if-no-files-found: warn  
+          retention-days: 14  
+  
+      - name: Compile escape story data with xc  
+        if: ${{ steps.compatibility_build.outputs.passed == 'true' }}  
+        working-directory: brahman-master_20261229_145749/brahman-master  
+        shell: pwsh  
+        run: |  
+          if (!(Test-Path -LiteralPath 'xvan/xc/release/xc.exe')) { throw '找不到 xc.exe，故事編譯器未成功建置' }  
+          Push-Location xvan/escape/src  
+          & ..\..\xc\release\xc.exe -i escape.xvn -o escape.dat  
+          if ($LASTEXITCODE -ne 0) { Pop-Location; throw "xc 編譯 escape.xvn 失敗，exit code $LASTEXITCODE" }  
+          Copy-Item -Path escape.dat -Destination .. -Force  
+          Pop-Location  
+          if (!(Test-Path -LiteralPath 'xvan/escape/escape.dat')) { throw '找不到產出的 escape.dat' }  
+  
+      - name: Deploy Qt runtime and copy real XVAN engine into app  
+        if: ${{ steps.compatibility_build.outputs.passed == 'true' }}  
+        working-directory: brahman-master_20261229_145749/brahman-master  
+        shell: pwsh  
+        run: |  
+          if (!(Test-Path -LiteralPath 'app/release/klif.exe')) { throw '建置成功狀態下仍找不到 app/release/klif.exe' }  
+          Copy-Item -Path 'xvan/release/ifigame.dll' -Destination 'app/release' -Force  
+          windeployqt --release --qmldir app app/release/klif.exe  
+  
+      - name: Assemble runnable escape demo folder  
+        if: ${{ steps.compatibility_build.outputs.passed == 'true' }}  
+        working-directory: brahman-master_20261229_145749/brahman-master  
+        shell: pwsh  
+        run: |  
+          $demoDir = 'escape-demo'  
+          New-Item -ItemType Directory -Force -Path $demoDir | Out-Null  
+          Copy-Item -Path 'app/release/*' -Destination $demoDir -Recurse -Force  
+          Copy-Item -Path 'xvan/escape/escape.dat' -Destination $demoDir -Force  
+          if (Test-Path -LiteralPath 'xvan/escape/images') { Copy-Item -Path 'xvan/escape/images' -Destination $demoDir -Recurse -Force }  
+          if (Test-Path -LiteralPath 'xvan/escape/icons') { Copy-Item -Path 'xvan/escape/icons' -Destination $demoDir -Recurse -Force }  
+          'cd escape-demo' | Out-File -FilePath (Join-Path $demoDir 'HOW_TO_RUN.txt') -Encoding utf8  
+          '.\klif.exe -configdir . -story escape.dat' | Out-File -FilePath (Join-Path $demoDir 'HOW_TO_RUN.txt') -Encoding utf8 -Append  
+  
+      - name: Upload Windows build  
+        if: always()  
+        uses: actions/upload-artifact@v4  
+        with:  
+          name: Brahman-Windows-x64  
+          path: brahman-master_20261229_145749/brahman-master/app/release  
+          if-no-files-found: warn  
+          retention-days: 14  
+  
+      - name: Upload runnable escape demo  
+        if: ${{ steps.compatibility_build.outputs.passed == 'true' }}  
+        uses: actions/upload-artifact@v4  
+        with:  
+          name: Brahman-Escape-Demo  
+          path: brahman-master_20261229_145749/brahman-master/escape-demo  
+          if-no-files-found: warn  
+          retention-days: 14
