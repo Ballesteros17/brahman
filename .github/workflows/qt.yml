@@ -1,0 +1,139 @@
+name: Build Brahman for Windows 10  
+  
+on:  
+  push:  
+  pull_request:  
+  workflow_dispatch:  
+  
+permissions:  
+  contents: read  
+  
+jobs:  
+  build-windows:  
+    runs-on: windows-2025  
+    timeout-minutes: 90  
+  
+    steps:  
+      - name: Checkout repository  
+        uses: actions/checkout@v4  
+  
+      - name: Set up MSVC  
+        uses: ilammy/msvc-dev-cmd@v1  
+        with:  
+          arch: x64  
+  
+      - name: Install Qt  
+        uses: jurplel/install-qt-action@v4  
+        with:  
+          version: 5.15.2  
+          host: windows  
+          target: desktop  
+          arch: win64_msvc2019_64  
+  
+      - name: Verify source tree  
+        shell: pwsh  
+        run: |  
+          if (!(Test-Path -LiteralPath "brahman-master_20261229_145749/brahman-master/tools/zlib/zlib.pro")) { throw "找不到 zlib.pro" }  
+          if (!(Test-Path -LiteralPath "brahman-master_20261229_145749/brahman-master/app/klif.pro")) { throw "找不到 app/klif.pro" }  
+  
+      - name: Create release output directory  
+        working-directory: brahman-master_20261229_145749/brahman-master  
+        shell: pwsh  
+        run: |  
+          New-Item -ItemType Directory -Force app/release  
+  
+      - name: Build zlib (vcxproj)  
+        id: build_zlib  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master/tools/zlib  
+        shell: pwsh  
+        run: |  
+          qmake -tp vc zlib.pro CONFIG+=release CONFIG-=debug_and_release  
+          $vcxproj = Get-ChildItem -Filter *.vcxproj | Select-Object -First 1 -ExpandProperty FullName  
+          msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 /m "/clp:ErrorsOnly;Summary"  
+          "success=$($LASTEXITCODE -eq 0)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Build libpng (vcxproj)  
+        id: build_libpng  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master/tools/apng/libpng_apng/libpng  
+        shell: pwsh  
+        run: |  
+          qmake -tp vc libpng.pro CONFIG+=release CONFIG-=debug_and_release  
+          $vcxproj = Get-ChildItem -Filter *.vcxproj | Select-Object -First 1 -ExpandProperty FullName  
+          msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 /m "/clp:ErrorsOnly;Summary"  
+          "success=$($LASTEXITCODE -eq 0)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Build IFI (vcxproj)  
+        id: build_ifi  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master/ifi  
+        shell: pwsh  
+        run: |  
+          qmake -tp vc ifi.pro CONFIG+=release CONFIG-=debug_and_release  
+          $vcxproj = Get-ChildItem -Filter *.vcxproj | Select-Object -First 1 -ExpandProperty FullName  
+          msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 /m "/clp:ErrorsOnly;Summary"  
+          "success=$($LASTEXITCODE -eq 0)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Build API (vcxproj)  
+        id: build_api  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master/api  
+        shell: pwsh  
+        run: |  
+          qmake -tp vc api.pro CONFIG+=release CONFIG-=debug_and_release  
+          $vcxproj = Get-ChildItem -Filter *.vcxproj | Select-Object -First 1 -ExpandProperty FullName  
+          msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 /m "/clp:ErrorsOnly;Summary"  
+          "success=$($LASTEXITCODE -eq 0)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Build Spine (vcxproj)  
+        id: build_spine  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master/spine/spine-c  
+        shell: pwsh  
+        run: |  
+          qmake -tp vc spine-c.pro CONFIG+=release CONFIG-=debug_and_release  
+          $vcxproj = Get-ChildItem -Filter *.vcxproj | Select-Object -First 1 -ExpandProperty FullName  
+          msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 /m "/clp:ErrorsOnly;Summary"  
+          "success=$($LASTEXITCODE -eq 0)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Build Brahman application (vcxproj)  
+        id: build_app  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master/app  
+        shell: pwsh  
+        run: |  
+          qmake -tp vc klif.pro CONFIG+=release CONFIG-=debug_and_release  
+          $vcxproj = Get-ChildItem -Filter *.vcxproj | Select-Object -First 1 -ExpandProperty FullName  
+          msbuild $vcxproj /p:Configuration=Release /p:Platform=x64 /m "/clp:ErrorsOnly;Summary"  
+          "success=$($LASTEXITCODE -eq 0)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Deploy Qt runtime  
+        id: deploy_qt  
+        continue-on-error: true  
+        working-directory: brahman-master_20261229_145749/brahman-master  
+        shell: pwsh  
+        run: |  
+          $exeExists = Test-Path -LiteralPath "app/release/klif.exe"  
+          if ($exeExists) { windeployqt --release --qmldir app app/release/klif.exe }  
+          "success=$exeExists" | Out-File -FilePath $env:GITHUB_OUTPUT -Append  
+  
+      - name: Upload Windows build  
+        uses: actions/upload-artifact@v4  
+        with:  
+          name: Brahman-Windows-x64  
+          path: brahman-master_20261229_145749/brahman-master/app/release  
+          if-no-files-found: warn  
+  
+      - name: Report build results  
+        shell: pwsh  
+        run: |  
+          Write-Host "zlib success: ${{ steps.build_zlib.outputs.success }}"  
+          Write-Host "libpng success: ${{ steps.build_libpng.outputs.success }}"  
+          Write-Host "ifi success: ${{ steps.build_ifi.outputs.success }}"  
+          Write-Host "api success: ${{ steps.build_api.outputs.success }}"  
+          Write-Host "spine success: ${{ steps.build_spine.outputs.success }}"  
+          Write-Host "app success: ${{ steps.build_app.outputs.success }}"  
+          Write-Host "deploy success: ${{ steps.deploy_qt.outputs.success }}"  
+          $anyFailed = ("${{ steps.build_zlib.outputs.success }}" -ne "True") -or ("${{ steps.build_libpng.outputs.success }}" -ne "True") -or ("${{ steps.build_ifi.outputs.success }}" -ne "True") -or ("${{ steps.build_api.outputs.success }}" -ne "True") -or ("${{ steps.build_spine.outputs.success }}" -ne "True") -or ("${{ steps.build_app.outputs.success }}" -ne "True") -or ("${{ steps.deploy_qt.outputs.success }}" -ne "True")  
+          if ($anyFailed) { throw "至少一個模塊構建失敗，請查看對應步驟日誌中 MSBuild 輸出的完整編譯錯誤列表" }
