@@ -96,7 +96,11 @@ macx: !android {
 !ios {
     LIBS += -L$$PROJ/api/$$LIBDIR -lbrahmanapi
     LIBS += -L$$PROJ/ifi/$$LIBDIR -lifigame
-    LIBS += -L$$LIBPNG/$$LIBDIR -l:libpng.a
+    win32:msvc {
+        LIBS += $$shell_quote($$LIBPNG/$$LIBDIR/png.lib)
+    } else {
+        LIBS += -L$$LIBPNG/$$LIBDIR -l:libpng.a
+    }
     LIBS += -L$$LIBZ/$$LIBDIR -lz
 }
 
