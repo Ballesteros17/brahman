@@ -38,6 +38,23 @@
                                   /* 15 chars                       */
 #define MAX_TITLE_LEN         100 /* must be the same as input_line_len */
 #define MAX_VERSION_LEN       100 /* must be the same as input_line_len */
+
+#ifndef PATH_MAX
+#ifdef _WIN32
+#include <stdlib.h>
+#ifdef _MAX_PATH
+#define PATH_MAX _MAX_PATH
+#else
+#define PATH_MAX 260
+#endif
+#else
+#include <limits.h>
+#ifndef PATH_MAX
+#define PATH_MAX 4096
+#endif
+#endif
+#endif
+
 #define MAX_FILENAME_LEN      100 /* must be the same as input_line_len */
 #define MAX_COMPILER_LEN      100 /* must be the same as input_line_len */
 #define MAX_TRIGG_LEN        1000
