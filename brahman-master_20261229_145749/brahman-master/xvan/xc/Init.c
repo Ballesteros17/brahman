@@ -36,7 +36,9 @@
 #include "keyword.h"
 #include "typedefs.h"
 #include "init.h"
-
+#ifdef _WIN32
+#include <io.h>
+#endif
 
 /***********/
 /* globals */
@@ -84,10 +86,16 @@ int32_t ExitMsg(void)
 {
   char ch;
 
-  /* we need to exit, but don't close the console window immediately */
-
+#ifdef _WIN32
+  if (_isatty(_fileno(stdin))) {
+    printf("\n*** hit a key...\n");
+    (void) scanf("%c%c", &ch, &ch);
+  }
+#else
   printf("\n*** hit a key...\n");
-  scanf("%c%c", &ch, &ch);
+  (void) scanf("%c%c", &ch, &ch);
+#endif
+
   return(OK);
 }
 
