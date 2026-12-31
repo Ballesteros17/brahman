@@ -81,20 +81,18 @@ unix:!android {
 }
 
 win32 {
+    contains(QT_ARCH, i386) {
+        message("windows 32 bit")
+        BUILDT = $${BUILDT}32
+        DESTDIR = $$BUILDT
+        OBJECTS_DIR = $$DESTDIR
+        MOC_DIR = $$DESTDIR
+        RCC_DIR = $$DESTDIR
+        UI_DIR = $$DESTDIR
+    }
 
-#windows 64 bit goes into "debug" and "release"
-#windows 32 bit goes into "debug32" and "release32"
-   contains(QT_ARCH, i386) {
-      message("windows 32 bit")
-      BUILDT=$${BUILDT}32
-      DESTDIR=$$BUILDT
-      OBJECTS_DIR = $$DESTDIR
-      MOC_DIR = $$DESTDIR
-      RCC_DIR = $$DESTDIR
-      UI_DIR = $$DESTDIR
-   }
-
-   LIBDIR = $$BUILDT
+    LIBDIR = $$BUILDT
+    DESTDIR = $$BUILDT
 }
 
 ios {
