@@ -162,13 +162,3 @@ bool getlocaltime(struct tm* t)
 }
 
 
-    if (res)
-    {
-        time_t t2 = tv.tv_sec;
-        struct tm* t1 = localtime(&t2);
-        if (t1) *t = *t1;
-        else res = false;
-    }
-    return res;
-}
-
