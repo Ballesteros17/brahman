@@ -47,76 +47,65 @@ int32_t UpdateChoicesMenu(char*);
 
 int32_t UpdateChoicesMenu(char *response_txt)
 {
-  /* this function is called in choice or hybrid mode   */
-  /* it calls t_choice for all locations and objects in */
-  /* scope and builds a choice list that is send to the */
-  /* front-end                                          */
-  /* next, it catches the player's choice and returns   */
-  /* it for processing as a normally entered command    */
-
-  int32_t list[nr_of_locs+nr_of_objs];
   int          i      = 0;
-  int          size   = nr_of_locs+nr_of_objs;
-  int          len    = 0;
+  int          size   = nr_of_locs + nr_of_objs;
+  size_t       len    = 0;
+  int32_t      *list  = NULL;
   resultStruct result = {OK, NONE, OK};
   kvPair       kv     = {NULL, {0, NULL, 0, 0}};
   usrActionRec dummy_rec;
 
-  /* we need dummy_rec to enforce an error when t_choice */
-  /* ends up in XeqVerbDefault()                         */
-  InitUsrActionRec(&dummy_rec);   /* @!@ */
+  if (size <= 0)
+    return(ERROR);
 
-  /* determine the set of locations/objects in scope */
-  /* unused items in list[] will have value NO_ID    */
-  ContList(curr_loc, list, CURR_LOC);
+  list = (int32_t *) malloc((size_t) size * sizeof(*list));
+  if (list == NULL)
+    return(ERROR);
 
-  /* set up the {choice} json start */
+  InitUsrActionRec(&dummy_rec);
+
+  if (!ContList(curr_loc, list, CURR_LOC)) {
+    free(list);
+    return(ERROR);
+  }
+
   ResetString(json_msg_from_story);
 
   if (story_info.play_mode == CHOICE_MODE) {
     PrintString("{\"choice\":{\"text\":\"What do you want to do next?\",\"choice\":[", 1);
   }
   else {
-    /* must be hybrid mode */
     PrintString("{\"choice\":{\"text\":\"Suggestions:\", \"choice\":[", 1);
   }
 
-  /* now execute t_choice for each list member      */
-  /* each member may add options to the choice list */
-  while (i<size && list[i] != NO_ID) {
+  while (i < size && list[i] != NO_ID) {
     result = XeqTrigger(list[i], CHOICE, &dummy_rec, 0);
+
     switch (result.tag) {
       case QUIT:
+        free(list);
         return(QUIT);
-        break;
+
       case DISAGREE:
-        /* disagree for a t_choice means ok for the caller */
+        free(list);
         return(OK);
-        break;
+
       default:
-        /* do nothing */
         break;
     }
+
     i++;
   }
 
-  /* now finalize the {choice} json */
-  /* we have built something like: */
-  /* {"choice":{"text":"Suggestions", "choice":[{"text":"string1":"chosen":"response1"}, {..}, {..}, */
-  /* if it ends with a comma, remove the comma and add ]}} to close the json */
-  len = strlen(json_msg_from_story);
-  if (json_msg_from_story[len-1] == ',') {
-    /* at least 1 entry in the choice list */
-    json_msg_from_story[len-1] = '\0';
-  }
-  PrintString("]}}", 1);
+  free(list);
 
-  /* now send the choice */
+  len = strlen(json_msg_from_story);
+  if (len > 0 && json_msg_from_story[len - 1] == ',')
+    json_msg_from_story[len - 1] = '\0';
+
+  PrintString("]}}", 1);
   ifi_emitResponse(json_msg_from_story);
 
-  /* in case of CHOICE_MODE we must block until the player made a choice */
-  /* in case of HYBRID_MODE we can just continue                         */
-  /* 0 means to also process other messages sent by the GUI, e.g. save   */
   GetAddtlInput(&kv, "", IFI_REQ_COMMAND, 0);
 
   strncpy(response_txt, kv.value.textstring, INPUT_LINE_LEN);
