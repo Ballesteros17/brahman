@@ -121,7 +121,7 @@ android {
     }
 }
 
-win32:!msvc {
+win32 {
 
 defineReplace(copyToDest) {
     files = $$1
