@@ -428,7 +428,7 @@ int32_t GetPar(int32_t *owner, int32_t *par, int32_t *type, char **str, int32_t 
   /* with verb PROLOGUES in case the user only typed a verb     */
   /* (e.g. "move". The PROLOGUE would test for the SUBJECT and  */
   /* the GetPar() function would return an error, as NO_ID      */
-  /* wasn´t recognized as a valid parameter. Code has been      */
+  /* wasnÂ´t recognized as a valid parameter. Code has been      */
   /* changed to return a NONE value in case a NO_ID parameter   */
   /* is read. Functions must be changed accordingly, to produce */
   /* the correct result.                                        */
@@ -901,58 +901,80 @@ int32_t TestOne(int32_t id, int32_t flag_id)
 
 int32_t Exit(int32_t par, usrActionRec *action_rec, int32_t subject_index)
 {
-  /* Executes the t_exit triggers for par and all its */
-  /* contained objects.                               */
-
   resultStruct next_result = {AGREE, NONE, 0};
-  resultStruct result      = {AGREE, NONE, 0}; /* Not NO_MATCH, since we have no */
-  int32_t i = 0;                         /* default t_exit.                */
-  int32_t list[nr_of_locs+nr_of_objs];
+  resultStruct result      = {AGREE, NONE, 0};
+  int32_t      i           = 0;
+  int32_t      size        = nr_of_locs + nr_of_objs;
+  int32_t     *list        = NULL;
 
-  /* Create the containment list for par. */
-  /* par is placed at start of list.      */
-  ContList(par, list, CURR_LOC);
+  if (size <= 0)
+    return(result.tag);
 
-  par = list[i];
+  list = (int32_t *) malloc((size_t) size * sizeof(*list));
+  if (list == NULL)
+    return(ERROR);
 
-  while (par != NO_ID && i < (nr_of_locs+nr_of_objs) && result.tag != DISAGREE && result.tag != QUIT) {
+  if (!ContList(par, list, CURR_LOC)) {
+    free(list);
+    return(ERROR);
+  }
+
+  while (i < size &&
+         list[i] != NO_ID &&
+         result.tag != DISAGREE &&
+         result.tag != QUIT) {
+    par = list[i];
+
     next_result = XeqTrigger(par, EXITT, action_rec, subject_index);
     if (next_result.tag != AGREE && next_result.tag != NO_MATCH) {
       result.tag   = next_result.tag;
       result.value = next_result.value;
     }
-    par = list[++i];
+
+    i++;
   }
 
+  free(list);
   return(result.tag);
 }
 
 
 int32_t Entrance(int32_t par, usrActionRec *action_rec, int32_t subject_index)
 {
-  /* Executes the t_entrance triggers for par and all its */
-  /* contained objects.                                   */
-
   resultStruct next_result = {AGREE, NONE, 0};
-  resultStruct result      = {AGREE, NONE, 0}; /* Not NO_MATCH, since we have no */
-  int32_t i = 0;                         /* default t_entrance.            */
-  int32_t list[nr_of_locs+nr_of_objs];
+  resultStruct result      = {AGREE, NONE, 0};
+  int32_t      i           = 0;
+  int32_t      size        = nr_of_locs + nr_of_objs;
+  int32_t     *list        = NULL;
 
-  /* Create the containment list for par. */
-  /* par is placed at start of list.      */
-  ContList(par, list, CURR_LOC);
+  if (size <= 0)
+    return(result.tag);
 
-  par = list[i];
+  list = (int32_t *) malloc((size_t) size * sizeof(*list));
+  if (list == NULL)
+    return(ERROR);
 
-  while (par != NO_ID && i < nr_of_locs+nr_of_objs && result.tag != DISAGREE && result.tag != QUIT) {
+  if (!ContList(par, list, CURR_LOC)) {
+    free(list);
+    return(ERROR);
+  }
+
+  while (i < size &&
+         list[i] != NO_ID &&
+         result.tag != DISAGREE &&
+         result.tag != QUIT) {
+    par = list[i];
+
     next_result = XeqTrigger(par, ENTR, action_rec, subject_index);
     if (next_result.tag != AGREE && next_result.tag != NO_MATCH) {
       result.tag   = next_result.tag;
       result.value = next_result.value;
     }
-    par = list[++i];
+
+    i++;
   }
 
+  free(list);
   return(result.tag);
 }
 
@@ -1289,61 +1311,60 @@ int32_t CountObjects(int32_t id, int32_t flag, int32_t flag_val, int32_t level)
 }
 
 
-int32_t Synchronize(int32_t id, int32_t trigger_id, int32_t flag, int32_t flag_val, int32_t level, usrActionRec *action_rec, int32_t subject_index)
+int32_t Synchronize(int32_t id,
+                    int32_t trigger_id,
+                    int32_t flag,
+                    int32_t flag_val,
+                    int32_t level,
+                    usrActionRec *action_rec,
+                    int32_t subject_index)
 {
-  int          i        = 0;
-  int32_t      count    = 0;
-  int32_t      cont     = 1;
-  int32_t      list[nr_of_objs+1];
-  int32_t      index    = 0;
-  resultStruct result   = {NO_MATCH, NONE, 0};
+  int          i      = 0;
+  int32_t      count  = 0;
+  int32_t      cont   = 1;
+  int32_t      index  = 0;
+  int32_t     *list   = NULL;
+  resultStruct result = {NO_MATCH, NONE, 0};
 
-  /* Calls trigger_id for each object that is    */
-  /* contained in id with flag set to flag_val.  */
+  if (nr_of_objs < 0)
+    return(0);
 
-  /* level indicates the search depth.           */
-
-  /* Returns the number of objects that executed */
-  /* the trigger.                                */
-
-  /* create an array of objects that must be considered */
-  /* we do not use BuildClist() here, because that      */
-  /* either goes one level deep or includes all objects */
-  /* and locations                                      */
+  list = (int32_t *) malloc(((size_t) nr_of_objs + 1u) * sizeof(*list));
+  if (list == NULL)
+    return(0);
 
   BuildSyncList(id, list, &index, level);
 
-  /* if no contained objects, index will be 0  */
-  /* if contained objects, index will point to */
-  /* the next free place in list[]             */
-
-  while (i<index && cont) {
+  while (i < index && cont) {
     if (TestCFlag(list[i], flag) == flag_val) {
-      /* execute trigger_id */
-      /* returns either: AGREE, DISAGREE, GET_XXX, QUIT or NO_MATCH. */
       result = XeqTrigger(list[i], trigger_id, action_rec, subject_index);
+
       switch (result.tag) {
         case AGREE:
           count++;
           break;
+
         case DISAGREE:
         case QUIT:
           count++;
           cont = 0;
           break;
+
         case NO_MATCH:
-          /* do not update the count */
           break;
+
         default:
           PrintError(71, &((resultStruct) {VALUE, NONE, result.tag}), NULL);
           break;
       }
     }
+
     i++;
   }
+
+  free(list);
   return(count);
 }
-
 
 void BuildSyncList(int32_t id, int32_t list[], int32_t *index, int32_t level)
  /* list must have length nr_of_objs+1. */
