@@ -117,13 +117,13 @@ int32_t GetFullPath(char *full_path)
   if (_NSGetExecutablePath(path_buf, &buf_size) != 0) {
     /* buffer too small */
     printf("File Path too long.");
-    return(ERROR);
+    return(1);
   }
 
   /* convert to absolute path */
   if ( (real_path = realpath(path_buf, resolved_name)) == NULL) {
     printf("Could not determine path.\n");
-    return(ERROR);
+    return(1);
   }
 
   /* strip the application name from the end of the path */
@@ -136,7 +136,7 @@ int32_t GetFullPath(char *full_path)
   /* this check may not be necessary because of PATH_MAX */
   if (strlen(real_path) > PATH_MAX + 1) {
     printf("File path too long.\n");
-    return(ERROR);
+    return(1);
   }
 
   /* there's enough room, copy real_path to full_path */
@@ -205,7 +205,7 @@ int32_t GetFileNames(int nr_args, char **args, char *input, char *output)
   /* check if filenames are the same */
   if (strcmp(input, output) == 0) {
     PrintError(5, NULL, NULL);
-    return(ERROR);
+    return(1);
   }
   else {
     return(OK);
@@ -264,14 +264,14 @@ int32_t main(int argc, char **argv)
 #ifdef __osx_os
   if (!GetFullPath(file_path)) {
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 #endif
 
   /* get the filenames */
   if (!GetFileNames(argc, argv, storyfile, outputfile)) {
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
   /* open the storyfile */
   /* PATH_MAX is equivalent to windows' MAX_PATH defined in stdlib.h */
@@ -281,7 +281,7 @@ int32_t main(int argc, char **argv)
     ErrHdr();
     PrintError(0, NULL, storyfile);
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   /* Reset the sourcefile */
@@ -294,19 +294,19 @@ int32_t main(int argc, char **argv)
     /* error in malloc() for file_list */
     ErrHdr();
     PrintError(1, NULL, "file_list");
-    return(ERROR);
+    return(1);
   }
 
   if (!InitFileList(file_list, storyfile, source_file)) {
     /* error is printed by InitFileList() */
-    return(ERROR);
+    return(1);
   }
 
   /* read the story info */
   if (!ReadStoryInfo(&story_info, storyfile, file_list)) {
     /* error was already printed by ReadStoryInfo() */
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   /* set the languages */
@@ -324,13 +324,13 @@ int32_t main(int argc, char **argv)
     ErrHdr();
     PrintError(0, NULL, outputfile);
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   if (!SetUpTables()) {
     /* error msg is printed by SetUpTables() */
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   /* Initialize the directory offsets. */
@@ -339,21 +339,21 @@ int32_t main(int argc, char **argv)
   /* store dummy directory data to reserve space at start of file */
   if (!StoreOffsets()) {
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   /* Predefine identifiers that must have special */
   /* values (some are #defined in keyword.h)      */
   if (!PreDefs()) {
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   /* store the story info in the outputfile */
   if (!StoreStoryInfo(&story_info)) {
     /* error msg is printed by StoreStoryInfo() */
     ExitMsg();
-    return(ERROR);
+    return(1);
   }
 
   if (!ParseStory(source_file, file_list))
@@ -380,5 +380,5 @@ int32_t main(int argc, char **argv)
     PrintError(3, &((resultStruct){VALUE,total_lines}), NULL);
 
   ExitMsg();
-  return(OK);
+  return(err ? 1 : 0);
 }
