@@ -90,17 +90,37 @@ jobs:
               }  
             } finally {  
               Pop-Location  
-            }  
-            if ($project.Name -eq 'xvan') {  
-              $xvanReleaseDir = Join-Path $projectDirectory 'release'  
-              $ifiReleaseDir = Join-Path $sourceRoot 'ifi/release'  
-              New-Item -ItemType Directory -Force -Path $ifiReleaseDir | Out-Null  
-              $xvanLib = Join-Path $xvanReleaseDir 'ifigame.lib'  
-              $xvanExp = Join-Path $xvanReleaseDir 'ifigame.exp'  
-              if (Test-Path -LiteralPath $xvanLib) { Copy-Item -LiteralPath $xvanLib -Destination $ifiReleaseDir -Force }  
-              else { Write-Host '::error::找不到 xvan/release/ifigame.lib，api/app 連結階段將會失敗' }  
-              if (Test-Path -LiteralPath $xvanExp) { Copy-Item -LiteralPath $xvanExp -Destination $ifiReleaseDir -Force }  
-            }  
+            }
+              if ($project.Name -eq 'xvan' -and $msbuildExitCode -eq 0) {
+                $xvanReleaseDir = Join-Path $projectDirectory 'release'
+                $ifiReleaseDir = Join-Path $sourceRoot 'ifi/release'
+                $appReleaseDir = Join-Path $sourceRoot 'app/release'
+            
+                New-Item -ItemType Directory -Force -Path $ifiReleaseDir | Out-Null
+                New-Item -ItemType Directory -Force -Path $appReleaseDir | Out-Null
+            
+                $xvanLib = Join-Path $xvanReleaseDir 'ifigame.lib'
+                $xvanExp = Join-Path $xvanReleaseDir 'ifigame.exp'
+                $xvanDll = Join-Path $xvanReleaseDir 'ifigame.dll'
+            
+                if (!(Test-Path -LiteralPath $xvanLib)) {
+                    throw "XVAN 建置成功，但找不到 import library：$xvanLib"
+                }
+            
+                if (!(Test-Path -LiteralPath $xvanDll)) {
+                    throw "XVAN 建置成功，但找不到 DLL：$xvanDll"
+                }
+            
+                Copy-Item -LiteralPath $xvanLib -Destination $ifiReleaseDir -Force
+                Copy-Item -LiteralPath $xvanDll -Destination $appReleaseDir -Force
+            
+                if (Test-Path -LiteralPath $xvanExp) {
+                    Copy-Item -LiteralPath $xvanExp -Destination $ifiReleaseDir -Force
+                }
+            }
+            elseif ($project.Name -eq 'xvan') {
+                Write-Host '::error::XVAN 建置失敗，略過 ifigame.lib 和 ifigame.dll 複製'
+            }
             if ($project.Name -eq 'app') {  
               $xvanDll = Join-Path $sourceRoot 'xvan/release/ifigame.dll'  
               $appReleaseDir = Join-Path $sourceRoot 'app/release'  
