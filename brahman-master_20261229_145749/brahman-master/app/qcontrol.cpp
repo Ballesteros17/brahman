@@ -154,12 +154,13 @@ bool QControl::prepareDataAssets(const QString& prefix, const QString& dataDir)
     
     static const char* dataList[] =
     {
+        nullptr
     };   
 
     if (!dataDir.isEmpty())
     {
         QDir dpath(dataDir);
-        for (int i = 0; i < ASIZE(dataList); ++i)
+        for (int i = 0; i < ASIZE(dataList) && dataList[i] != nullptr; ++i)
         {
             QString fname = prefix;
             fname += QString(dataList[i]);
