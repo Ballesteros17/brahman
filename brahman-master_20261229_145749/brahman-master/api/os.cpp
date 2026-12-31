@@ -35,9 +35,6 @@
 
 #ifndef _MSC_VER
 #include <sys/time.h>   // gettimeofday
-#else
-#define _USE_32BIT_TIME_T
-#include "tid.h"
 #endif
 
 #include "os.h"
@@ -144,21 +141,26 @@ int getScreenDPI()
 
     return dpi;
 }
-
 bool getlocaltime(struct tm* t)
 {
-    struct timeval tv;
-    bool res = false;
+    if (!t) return false;
 
-#ifndef _MSC_VER
-    res = !gettimeofday(&tv, 0);
+#ifdef _MSC_VER
+    time_t now = time(nullptr);
+    return localtime_s(t, &now) == 0;
 #else
-    // XX otherwise hijack the clock from the TID
-#define MSEC_TO_MJD 946684800000LL
-    uint64 tms = TID().create().toMJDMilliseconds();
-    tv.tv_sec = (long)((tms + MSEC_TO_MJD)/1000);
-    res = true;
+    struct timeval tv;
+    if (gettimeofday(&tv, 0)) return false;
+
+    time_t now = tv.tv_sec;
+    struct tm* local = localtime(&now);
+    if (!local) return false;
+
+    *t = *local;
+    return true;
 #endif
+}
+
 
     if (res)
     {
